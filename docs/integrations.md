@@ -32,6 +32,16 @@ JIRA_API_TOKEN=your-local-token
 
 `JIRA_URL` and `JIRA_BOARD_ID` can override values inferred from the board URL. Open the Sprint view and confirm the proposed status roles in **Settings → Team → Ticket status mapping**. The app reads issues, subtasks, and status changelogs. The one Jira write action is **Tools → Scrum Poker → Publish to Jira**, which requires a host confirmation and issue edit permission. A dash in a duration column means the start of that interval could not be verified. Story points and estimates are empty if Jira does not expose or populate those fields; `JIRA_STORY_POINTS_FIELD` can name a custom field ID.
 
+### Jira Incident Center
+
+**Workspace → Incidents** can read Jira incidents independently of the active sprint. Use a dedicated issue type, label, project, or other JQL restriction that fits your team. Add a query to the private `.env` file:
+
+```dotenv
+INCIDENT_JIRA_JQL=project = OPS AND issuetype = Incident ORDER BY updated DESC
+```
+
+The adapter reuses `JIRA_EMAIL`, `JIRA_API_TOKEN`, and `JIRA_URL` (or the origin of `JIRA_BOARD_URL`). It reads up to 100 matching incidents, their current status and owner, and the selected issue's status timeline. A selected incident is checked against the configured JQL before its detail is fetched. The view never changes a Jira issue. The API endpoint is `GET /api/incidents`; details are at `GET /api/incidents/:key`. Keep the query narrow enough that the 100 most relevant incidents include the ones your team needs. If you use `ORDER BY`, put the most useful records first. Restart the API after changing `.env`.
+
 ## Linear
 
 1. Create a team and enable **Cycles** in its team settings. The Sprint view uses the cycle whose start and end dates contain the current time. Put a few issues in that cycle, including different statuses and an optional `Test the solution` subissue.
@@ -132,5 +142,7 @@ To test the Notion view without a token, run `npm run mock:seed:notion` and set 
 | Confluence | **Knowledge** shows the selected space hierarchy, full-text search results, sanitized page preview, and original links |
 | GitHub Markdown | **Knowledge** shows selected repositories and folders, body search, sanitized Markdown preview, and GitHub links |
 | Notion | **Knowledge** shows accessible pages and nested pages, locally indexed body search, preview, and Notion links |
+| Workspace | **My Day** matches the entered assignee, **Team Pulse** shows blocked/testing/review signals, and an exact ticket key links its code changes; manually linked documents open in Knowledge |
+| Jira incidents | With `INCIDENT_JIRA_JQL` set, `GET /api/incidents` lists matching issues and `GET /api/incidents/:key` returns the selected status timeline |
 
 Run `npm run typecheck`, `npm test`, and `npm run build` before publishing code changes. With test credentials in your private `.env`, run `npm run test:live`; it requires an active Jira sprint, an active Linear cycle, open merge and pull requests, a Confluence page, and GitHub Markdown files. It checks document previews and the combined Knowledge catalog. Set `CONFLUENCE_TEST_QUERY`, `GITHUB_DOCS_TEST_QUERY`, and `NOTION_TEST_QUERY` to terms in synthetic documents for search checks. Notion runs against sample data when `NOTION_MODE=mock`, runs live with `NOTION_API_KEY`, and is skipped otherwise. Output contains only provider names and record counts. Check `git status --short` and `git check-ignore -v .env` before any push. Revoke temporary tokens in each provider after testing and remove them from `.env`.

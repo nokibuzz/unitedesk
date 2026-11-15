@@ -8,7 +8,7 @@
 
 ![UniteDesk public demo showing the active sprint](docs/assets/sprint-demo.png)
 
-UniteDesk brings active sprint work, code reviews, documentation, and team shortcuts into one workspace. Keep using the tools you already have: UniteDesk reads their data, organizes it for the team, and links back to the source. It is designed to be configurable for different teams instead of assuming one company's workflow.
+UniteDesk brings active sprint work, code reviews, documentation, incidents, and team shortcuts into one workspace. Keep using the tools you already have: UniteDesk reads their data, organizes it for the team, and links back to the source. It is designed to be configurable for different teams instead of assuming one company's workflow.
 
 > **Demo notice:** The [public demo](https://nokibuzz.github.io/unitedesk/) uses synthetic data. Scrum Poker and Team Retrospective run inside your browser; sessions are not shared with other visitors. Provider data remains read-only. No accounts, tokens, or private company links are included.
 
@@ -20,6 +20,7 @@ UniteDesk brings active sprint work, code reviews, documentation, and team short
 | 🗣️ **Daily mode** | Present one ticket at a time, read its description and linked work, then review a sprint recap | Jira, Linear, local mock data |
 | 🔎 **Review Queue** | See open changes, your work, reviews waiting for you, aging requests, approvals, pipelines, and advanced filters | GitLab or GitHub |
 | 📚 **Knowledge** | Browse document trees, search across sources, read a preview, and open the original page | Confluence, GitHub Markdown, Notion |
+| 🧭 **Workspace** | My Day, Team Pulse, and a read-only Incident Center; see ticket context alongside matching code changes and manually linked documents | Connected ticket, review, documentation, and retro sources; optional Jira incident query |
 | 🃏 **Scrum Poker** | Create a room, choose an active sprint ticket, vote privately, reveal results, compare median and vote distribution, and save a final estimate | Jira, Linear, local mock data |
 | 🔄 **Team Retrospective** | Schedule a session, collect private cards, group and present ideas, vote, discuss priorities, track actions, and export a PDF report | Shared local workspace; no external account required |
 | 🔗 **Useful links** | Shared shortcuts with icons, keywords, and fuzzy search from every page (`Ctrl/⌘+K`) | Any HTTP or HTTPS URL |
@@ -29,7 +30,15 @@ Scrum Poker can publish a confirmed story point estimate to a live Jira issue wh
 
 ## 🚀 Try it
 
-Open **[nokibuzz.github.io/unitedesk](https://nokibuzz.github.io/unitedesk/)**. Explore the sample sprint, start Daily mode, filter the Review Queue, search Knowledge, and open Useful links. Try **[Scrum Poker](https://nokibuzz.github.io/unitedesk/#/tools/poker)** or **[Team Retrospective](https://nokibuzz.github.io/unitedesk/#/tools/retro)** with sample teammates. The demo is hosted as a static GitHub Pages site; it does not need an API server.
+Open **[nokibuzz.github.io/unitedesk](https://nokibuzz.github.io/unitedesk/)**. Explore Workspace, the sample sprint, Daily mode, Review Queue, Knowledge, and Useful links. Try **[Scrum Poker](https://nokibuzz.github.io/unitedesk/#/tools/poker)** or **[Team Retrospective](https://nokibuzz.github.io/unitedesk/#/tools/retro)** with sample teammates. The demo is hosted as a static GitHub Pages site; it does not need an API server.
+
+### 🧭 Connect the work in Workspace
+
+**My Day** shows tickets assigned to the name you enter, reviews waiting for the connected code provider account, and open retrospective actions assigned to that name. Turn on the optional editable checklist for a daily routine. Your name, checklist, and completion state stay in this browser; completed items reset on the next local calendar day. There is no account identity sync yet.
+
+**Team Pulse** summarizes the active sprint goal and highlights blocked tickets, tickets waiting for testing for at least 24 hours, aging code reviews, and open retrospective actions. Signals use the loaded provider data and are meant to help the team choose what to discuss, not score individuals. Use **Refresh** to fetch the latest state.
+
+Open a ticket from the sprint or My Day to see its **ticket context**. Reviews are associated only when the exact ticket key appears in a review title or source branch. You can link documents from Knowledge manually; those associations stay in the current browser. The original ticket and code change remain one click away. **Incidents** is an optional read-only Jira view configured by a private JQL query; the public demo shows one synthetic incident. See [the integration guide](docs/integrations.md#jira-incident-center) for setup and limits.
 
 ### 📱 Add the demo to your phone
 

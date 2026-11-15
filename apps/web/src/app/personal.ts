@@ -1,9 +1,9 @@
-export type MainSection = 'sprint' | 'reviews' | 'documents' | 'tools';
+export type MainSection = 'workspace' | 'sprint' | 'reviews' | 'documents' | 'tools';
 const key = 'unitedesk.defaultSection';
 export function getDefaultSection(): MainSection {
   try {
     const saved = localStorage.getItem(key);
-    return saved === 'reviews' || saved === 'documents' || saved === 'tools' ? saved : 'sprint';
+    return saved === 'workspace' || saved === 'reviews' || saved === 'documents' || saved === 'tools' ? saved : 'sprint';
   }
   catch { return 'sprint'; }
 }

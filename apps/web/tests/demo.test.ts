@@ -9,6 +9,8 @@ test('public demo serves sprint, reviews, documentation, and useful links withou
   const search = await (await demoResponse('/api/documents/search?q=sprint')).json();
   const page = await (await demoResponse('/api/documents/confluence%3Aguide')).json();
   const links = await (await demoResponse('/api/useful-links')).json();
+  const incidents = await (await demoResponse('/api/incidents')).json();
+  const incident = await (await demoResponse('/api/incidents/OPS-42')).json();
   assert.equal(sprint.source, 'mock');
   assert.ok(sprint.tickets.length >= 5);
   assert.equal(reviews.source, 'mock');
@@ -17,6 +19,9 @@ test('public demo serves sprint, reviews, documentation, and useful links withou
   assert.ok(search.results.length > 0);
   assert.equal(page.title, 'How we run a sprint');
   assert.ok(links.links.length > 0);
+  assert.equal(incidents.source, 'mock');
+  assert.equal(incidents.items[0].key, 'OPS-42');
+  assert.equal(incident.timeline.length, 2);
 });
 
 test('public demo rejects writes and never exposes provider credentials', async () => {

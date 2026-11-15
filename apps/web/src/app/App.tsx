@@ -9,12 +9,15 @@ import UsefulLinksLauncher from '../features/useful-links/UsefulLinksLauncher';
 import ToolsPage from '../features/tools/ToolsPage';
 import PokerPage from '../features/poker/PokerPage';
 import RetroPage from '../features/retro/RetroPage';
+import WorkspacePage, { WorkContextPage } from '../features/workspace/WorkspacePage';
 
-type Section = MainSection | 'settings' | 'poker' | 'retro';
+type Section = MainSection | 'settings' | 'poker' | 'retro' | 'work';
 function sectionFromHash(fallback: MainSection): Section {
+  if (window.location.hash === '#/workspace') return 'workspace';
+  if (window.location.hash.startsWith('#/work/')) return 'work';
   if (window.location.hash === '#/sprint') return 'sprint';
   if (window.location.hash === '#/reviews') return 'reviews';
-  if (window.location.hash === '#/documents') return 'documents';
+  if (window.location.hash.startsWith('#/documents')) return 'documents';
   if (window.location.hash.startsWith('#/tools/poker')) return 'poker';
   if (window.location.hash.startsWith('#/tools/retro')) return 'retro';
   if (window.location.hash === '#/tools') return 'tools';
@@ -38,13 +41,13 @@ export default function App() {
   return <div className="app-shell">
     <header className="site-header"><div className="header-content">
       <a className="brand" href={`#/${defaultSection}`} aria-label="UniteDesk home"><img className="brand-mark" src={`${import.meta.env.BASE_URL}favicon.svg?v=2`} alt="" /><span>UniteDesk</span></a>
-      <nav className="site-nav" aria-label="Main navigation"><a href="#/sprint" aria-current={section === 'sprint' ? 'page' : undefined}>Sprint</a><a href="#/reviews" aria-current={section === 'reviews' ? 'page' : undefined}>Review Queue</a><a href="#/documents" aria-current={section === 'documents' ? 'page' : undefined}>Knowledge</a><a href="#/tools" aria-current={section === 'tools' || section === 'poker' || section === 'retro' ? 'page' : undefined}>Tools</a></nav>
+      <nav className="site-nav" aria-label="Main navigation"><a href="#/workspace" aria-current={section === 'workspace' ? 'page' : undefined}>Workspace</a><a href="#/sprint" aria-current={section === 'sprint' || section === 'work' ? 'page' : undefined}>Sprint</a><a href="#/reviews" aria-current={section === 'reviews' ? 'page' : undefined}>Review Queue</a><a href="#/documents" aria-current={section === 'documents' ? 'page' : undefined}>Knowledge</a><a href="#/tools" aria-current={section === 'tools' || section === 'poker' || section === 'retro' ? 'page' : undefined}>Tools</a></nav>
       <UsefulLinksLauncher />
       <a className="settings-link" href="#/settings" aria-label="Settings" aria-current={section === 'settings' ? 'page' : undefined} title="Settings"><SettingsIcon /></a>
     </div></header>
     {demo ? <div className="demo-banner" role="status"><strong>Public demo</strong><span>Sample data · team tools run in this browser · no accounts connected</span><a href="https://github.com/nokibuzz/unitedesk" target="_blank" rel="noopener noreferrer">View source ↗</a></div> : null}
     <main className={`main-content ${section === 'documents' ? 'documents-main' : section === 'poker' || section === 'retro' ? 'poker-main' : 'sprint-main'}`}>
-      {section === 'sprint' ? <SprintPage /> : section === 'reviews' ? <ReviewQueuePage /> : section === 'documents' ? <DocumentsPage /> : section === 'tools' ? <ToolsPage /> : section === 'poker' ? <PokerPage /> : section === 'retro' ? <RetroPage /> : <SettingsPage mode={mode} onModeChange={setMode} defaultSection={defaultSection} onDefaultSectionChange={setDefaultSection} />}
+      {section === 'workspace' ? <WorkspacePage /> : section === 'work' ? <WorkContextPage ticketKey={decodeURIComponent(window.location.hash.slice('#/work/'.length))} /> : section === 'sprint' ? <SprintPage /> : section === 'reviews' ? <ReviewQueuePage /> : section === 'documents' ? <DocumentsPage /> : section === 'tools' ? <ToolsPage /> : section === 'poker' ? <PokerPage /> : section === 'retro' ? <RetroPage /> : <SettingsPage mode={mode} onModeChange={setMode} defaultSection={defaultSection} onDefaultSectionChange={setDefaultSection} />}
     </main>
     <footer className="site-footer"><span>UniteDesk</span><span>Built for teams, together.</span></footer>
   </div>;

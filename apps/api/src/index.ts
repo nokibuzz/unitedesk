@@ -11,6 +11,7 @@ import { getReviewConnection, publicReviewConnection, saveReviewConnection } fro
 import { getUsefulLinks, saveUsefulLinks } from './useful-links/service.js';
 import { pokerRouter } from './poker/routes.js';
 import { retroRouter } from './retro/routes.js';
+import { getIncident, getIncidents } from './incidents/service.js';
 
 const currentDirectory = path.dirname(fileURLToPath(import.meta.url));
 const projectDirectory = path.resolve(currentDirectory, '../../..');
@@ -42,6 +43,21 @@ app.get('/api/sprint/active', async (_request, response) => {
   } catch (error) {
     console.error('Active sprint request failed:', error);
     response.status(503).json({ error: error instanceof Error ? error.message : 'Active sprint is unavailable' });
+  }
+});
+
+app.get('/api/incidents', async (_request, response) => {
+  response.set('Cache-Control', 'no-store');
+  try { response.json(await getIncidents()); }
+  catch (error) { response.status(503).json({ error: error instanceof Error ? error.message : 'Incidents are unavailable' }); }
+});
+
+app.get('/api/incidents/:key', async (request, response) => {
+  response.set('Cache-Control', 'no-store');
+  try { response.json(await getIncident(String(request.params.key))); }
+  catch (error) {
+    const message = error instanceof Error ? error.message : 'Incident is unavailable';
+    response.status(message === 'Invalid incident key' ? 400 : message === 'Incident is outside the configured query' ? 404 : 503).json({ error: message });
   }
 });
 

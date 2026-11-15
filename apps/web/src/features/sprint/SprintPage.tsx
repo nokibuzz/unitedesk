@@ -20,7 +20,7 @@ function SourceKey({ value, url, mock }: { value: string; url: string; mock: boo
   return mock ? <span className="ticket-key">{value}</span> : <a className="ticket-key" href={url} target="_blank" rel="noreferrer">{value} <span aria-hidden="true">↗</span></a>;
 }
 function TicketSummary({ item }: { item: Ticket }) {
-  return <td className="summary-cell"><strong>{item.summary}</strong>{item.subtasks.length ? <small>{item.subtasks.length} subtask{item.subtasks.length === 1 ? '' : 's'}</small> : null}</td>;
+  return <td className="summary-cell"><strong><a href={`#/work/${encodeURIComponent(item.key)}`}>{item.summary}</a></strong>{item.subtasks.length ? <small>{item.subtasks.length} subtask{item.subtasks.length === 1 ? '' : 's'}</small> : null}</td>;
 }
 
 export default function SprintPage() {

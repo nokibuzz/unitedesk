@@ -2,6 +2,7 @@ import type { Snapshot, Ticket, Mapping } from '../features/sprint/types';
 import type { MergeRequest, ReviewSnapshot } from '../features/reviews/types';
 import type { TeamSettings } from '../features/settings/types';
 import type { UsefulLink } from '../features/useful-links/types';
+import type { Incident } from '../features/workspace/types';
 import { demoPokerResponse } from './poker';
 import { demoRetroResponse } from './retro';
 
@@ -66,6 +67,9 @@ const links: UsefulLink[] = [
   { id: 'logs', label: 'VictoriaMetrics', url: 'https://victoriametrics.com', description: 'Logs and observability', aliases: ['Victoria Logs', 'search logs'], iconUrl: null },
   { id: 'guide', label: 'GitHub documentation', url: 'https://docs.github.com', description: 'Guides and reference', aliases: ['docs', 'help'], iconUrl: null },
 ];
+const sampleIncident: Incident = { key: 'OPS-42', summary: 'Intermittent search failures', status: 'Investigating', assignee: 'Alex Morgan',
+  createdAt: ago(6), updatedAt: ago(1), description: 'Synthetic incident: search requests occasionally fail for the demo workspace. Review the runbook and open code changes before deciding on a fix.',
+  url: 'https://example.atlassian.net/browse/OPS-42', timeline: [{ at: ago(6), status: 'Open' }, { at: ago(4), status: 'Investigating' }] };
 
 export async function demoResponse(input: string, init?: RequestInit): Promise<Response> {
   if (init?.signal?.aborted) throw new DOMException('Request aborted', 'AbortError');
@@ -76,6 +80,8 @@ export async function demoResponse(input: string, init?: RequestInit): Promise<R
   const pathname = url.pathname;
   if (pathname === '/api/sprint/active') return Response.json(sprint());
   if (pathname === '/api/merge-requests') return Response.json(reviews());
+  if (pathname === '/api/incidents') return Response.json({ configured: true, source: 'mock', fetchedAt: new Date().toISOString(), items: [sampleIncident] });
+  if (pathname === '/api/incidents/OPS-42') return Response.json(sampleIncident);
   if (pathname === '/api/settings/team') return Response.json({ settings: team });
   if (pathname === '/api/ticketing/status-mapping') return Response.json(mapping);
   if (pathname === '/api/settings/code-review') return Response.json({ connection: { provider: 'mock', gitlab: { url: 'https://gitlab.com', group: '', hasToken: false }, github: { apiUrl: 'https://api.github.com', owner: '', repos: '', hasToken: false } } });

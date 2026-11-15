@@ -57,7 +57,7 @@ export default function DocumentsPage() {
   const [search, setSearch] = useState<SearchResponse | null>(null);
   const [searchError, setSearchError] = useState('');
   const [searchLoading, setSearchLoading] = useState(false);
-  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [selectedId, setSelectedId] = useState<string | null>(() => new URLSearchParams(window.location.hash.split('?')[1] || '').get('id'));
   const [content, setContent] = useState<Content | null>(null);
   const [contentError, setContentError] = useState('');
   const [contentLoading, setContentLoading] = useState(false);
