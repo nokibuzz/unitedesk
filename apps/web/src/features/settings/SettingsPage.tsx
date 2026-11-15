@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import type { MainSection } from '../../app/personal';
 import type { ThemeMode } from '../../app/useTheme';
+import type { SignedInUser } from '../../app/AuthGate';
 import type { Mapping, Role } from '../sprint/types';
 import type { TeamSettings } from './types';
 import UsefulLinksSettings from './UsefulLinksSettings';
@@ -25,9 +26,9 @@ async function responseBody<T>(response: Response): Promise<T> {
   if (!response.ok) throw new Error(body.error || 'Could not save settings');
   return body;
 }
-export default function SettingsPage({ mode, onModeChange, defaultSection, onDefaultSectionChange }: {
+export default function SettingsPage({ mode, onModeChange, defaultSection, onDefaultSectionChange, canManage, account }: {
   mode: ThemeMode; onModeChange: (mode: ThemeMode) => void;
-  defaultSection: MainSection; onDefaultSectionChange: (section: MainSection) => void;
+  defaultSection: MainSection; onDefaultSectionChange: (section: MainSection) => void; canManage: boolean; account: SignedInUser | null;
 }) {
   const demo = import.meta.env.MODE === 'demo';
   const [tab, setTab] = useState<SettingsTab>(() => window.location.hash === '#/settings/retro' ? 'retro' : window.location.hash === '#/settings/team' ? 'team' : 'personal');
@@ -92,7 +93,8 @@ export default function SettingsPage({ mode, onModeChange, defaultSection, onDef
       <button type="button" role="tab" id="settings-retro-tab" aria-controls="settings-panel" aria-selected={tab === 'retro'} className={tab === 'retro' ? 'active' : ''} onClick={() => setTab('retro')}>Retrospective</button>
     </div>
     <div id="settings-panel" role="tabpanel" aria-labelledby={`settings-${tab}-tab`}>
-      {tab === 'retro' ? <RetroSettings /> : tab === 'personal' ? <div className="settings-stack">
+      {tab === 'retro' ? <RetroSettings canManage={canManage} /> : tab === 'personal' ? <div className="settings-stack">
+        {account ? <div className="settings-card"><div className="settings-card-heading"><div><h2>Your account</h2><p>Signed in through your organization's identity provider.</p></div><span className="settings-scope">{account.role === 'admin' ? 'Admin' : 'Member'}</span></div><p>{account.name} · {account.email}</p><p className="muted">OIDC subject for administrator setup: <code>{account.subject}</code></p></div> : null}
         <div className="settings-card"><div className="settings-card-heading"><div><h2>Appearance</h2><p>Choose how UniteDesk looks in this browser.</p></div><span className="settings-scope">This browser</span></div>
           <div className="settings-field"><span className="settings-label">Theme</span><div className="settings-choice-group" role="group" aria-label="Theme">{(['system', 'light', 'dark'] as const).map((option) => <button type="button" key={option} aria-pressed={mode === option} className={mode === option ? 'selected' : ''} onClick={() => onModeChange(option)}>{option === 'system' ? 'System' : option === 'light' ? 'Light' : 'Dark'}</button>)}</div></div>
         </div>
@@ -100,29 +102,30 @@ export default function SettingsPage({ mode, onModeChange, defaultSection, onDef
           <div className="settings-field"><span className="settings-label">Default section</span><div className="settings-choice-group" role="group" aria-label="Default section"><button type="button" aria-pressed={defaultSection === 'workspace'} className={defaultSection === 'workspace' ? 'selected' : ''} onClick={() => onDefaultSectionChange('workspace')}>Workspace</button><button type="button" aria-pressed={defaultSection === 'sprint'} className={defaultSection === 'sprint' ? 'selected' : ''} onClick={() => onDefaultSectionChange('sprint')}>Sprint</button><button type="button" aria-pressed={defaultSection === 'reviews'} className={defaultSection === 'reviews' ? 'selected' : ''} onClick={() => onDefaultSectionChange('reviews')}>Review Queue</button><button type="button" aria-pressed={defaultSection === 'documents'} className={defaultSection === 'documents' ? 'selected' : ''} onClick={() => onDefaultSectionChange('documents')}>Knowledge</button><button type="button" aria-pressed={defaultSection === 'tools'} className={defaultSection === 'tools' ? 'selected' : ''} onClick={() => onDefaultSectionChange('tools')}>Tools</button></div></div>
         </div>
       </div> : <div className="settings-stack">
+        {!canManage && !demo ? <p className="settings-demo-note" role="status">You can view shared settings. A workspace admin can change them.</p> : null}
         {demo ? <p className="settings-demo-note" role="status">Team settings are shown as examples in this public demo. Install UniteDesk to connect your tools and save shared settings.</p> : null}
         <div className="settings-card"><div className="settings-card-heading"><div><h2>Team workflow</h2><p>These values apply to everyone using this local workspace.</p></div><span className="settings-scope">Shared</span></div>
           {teamError ? <div className="sprint-alert" role="alert">{teamError}</div> : null}
           {teamNotice ? <p className="settings-success" role="status">{teamNotice}</p> : null}
-          {teamLoading ? <p className="muted">Loading team settings…</p> : team ? <form onSubmit={(event) => { event.preventDefault(); void saveTeam(); }}>
+          {teamLoading ? <p className="muted">Loading team settings…</p> : team ? <form onSubmit={(event) => { event.preventDefault(); void saveTeam(); }}><fieldset className="settings-permission-fieldset" disabled={!canManage}>
             <div className="settings-field-grid"><label className="settings-input"><span>Daily time zone</span><input required value={team.dailyTimeZone} onChange={(event) => updateTeam('dailyTimeZone', event.target.value)} placeholder="Europe/Belgrade" /><small>IANA time zone used for the daily recap.</small></label>
               <label className="settings-input"><span>Previous daily hour</span><input required type="number" min="0" max="23" step="1" value={team.dailyCutoffHour} onChange={(event) => updateTeam('dailyCutoffHour', event.target.value)} /><small>Hour from 0 to 23 in the selected time zone.</small></label>
               <label className="settings-input"><span>Seconds per ticket</span><input required type="number" min="15" max="900" step="1" value={team.dailyTicketSeconds} onChange={(event) => updateTeam('dailyTicketSeconds', event.target.value)} /><small>Daily presentation timer.</small></label>
               <label className="settings-input"><span>MR aging threshold</span><input required type="number" min="0.5" max="365" step="0.5" value={team.gitlabStaleDays} onChange={(event) => updateTeam('gitlabStaleDays', event.target.value)} /><small>Calendar days before an open MR is marked aging.</small></label>
               <label className="settings-input settings-full"><span>Testing task name</span><input required maxLength={100} value={team.jiraTestTaskName} onChange={(event) => updateTeam('jiraTestTaskName', event.target.value)} /><small>Used to identify a ticket's testing subtask.</small></label>
-            </div><button className="settings-save" type="submit" disabled={savingTeam || demo}>{savingTeam ? 'Saving…' : 'Save team workflow'}</button>
-          </form> : null}
+            </div><button className="settings-save" type="submit" disabled={savingTeam || demo || !canManage}>{savingTeam ? 'Saving…' : 'Save team workflow'}</button>
+          </fieldset></form> : null}
         </div>
         <div className="settings-card"><div className="settings-card-heading"><div><h2>Ticket status mapping</h2><p>Review the roles discovered from the connected ticketing tool.</p></div><span className="settings-scope">Shared</span></div>
           {mappingError ? <div className="sprint-alert" role="alert">{mappingError}</div> : null}
           {mappingNotice ? <p className="settings-success" role="status">{mappingNotice}</p> : null}
           {mappingLoading ? <p className="muted">Discovering ticket statuses…</p> : mapping ? <><div className="settings-mapping-meta"><span className="source-badge">{mapping.confirmed ? 'Confirmed' : 'Review needed'}</span><span>New statuses require another confirmation.</span></div>
-            <div className="settings-mapping-list">{mapping.statuses.map((status) => <label key={status.id}><span><strong>{status.name}</strong><small>{status.category}</small></span><select value={status.role} onChange={(event) => { setMapping((current) => current ? { ...current, confirmed: false, statuses: current.statuses.map((item) => item.id === status.id ? { ...item, role: event.target.value as Role } : item) } : null); setMappingNotice(''); }}>{Object.entries(roleLabels).map(([role, label]) => <option key={role} value={role}>{label}</option>)}</select></label>)}</div>
-            <button className="settings-save" type="button" onClick={saveMapping} disabled={savingMapping || !mapping.statuses.length || demo}>{savingMapping ? 'Saving…' : 'Confirm status mapping'}</button>
+            <div className="settings-mapping-list">{mapping.statuses.map((status) => <label key={status.id}><span><strong>{status.name}</strong><small>{status.category}</small></span><select disabled={!canManage} value={status.role} onChange={(event) => { setMapping((current) => current ? { ...current, confirmed: false, statuses: current.statuses.map((item) => item.id === status.id ? { ...item, role: event.target.value as Role } : item) } : null); setMappingNotice(''); }}>{Object.entries(roleLabels).map(([role, label]) => <option key={role} value={role}>{label}</option>)}</select></label>)}</div>
+            <button className="settings-save" type="button" onClick={saveMapping} disabled={savingMapping || !mapping.statuses.length || demo || !canManage}>{savingMapping ? 'Saving…' : 'Confirm status mapping'}</button>
           </> : null}
         </div>
-        <UsefulLinksSettings />
-        <CodeReviewSettings />
+        <UsefulLinksSettings canManage={canManage} />
+        <CodeReviewSettings canManage={canManage} />
         <div className="settings-card"><div className="settings-card-heading"><div><h2>Other connections</h2><p>Ticketing and documentation provider addresses and access tokens are set in the server's private <code>.env</code> file. Restart the server after changing them.</p></div><span className="settings-scope">Server</span></div></div>
       </div>}
     </div>

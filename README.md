@@ -2,7 +2,7 @@
 
 **One clear view of the work your team does across its tools.**
 
-[🌐 Try the live demo](https://nokibuzz.github.io/unitedesk/) · [📦 Developer Preview v0.1.0](https://github.com/nokibuzz/unitedesk/releases/tag/v0.1.0) · [📖 Connect your tools](docs/integrations.md) · [🤝 Contribute](CONTRIBUTING.md)
+[🌐 Try the live demo](https://nokibuzz.github.io/unitedesk/) · [🔐 Set up company sign-in](docs/authentication.md) · [📦 Developer Preview v0.1.0](https://github.com/nokibuzz/unitedesk/releases/tag/v0.1.0) · [📖 Connect your tools](docs/integrations.md) · [🤝 Contribute](CONTRIBUTING.md)
 
 [![Public demo](https://github.com/nokibuzz/unitedesk/actions/workflows/pages-demo.yml/badge.svg)](https://github.com/nokibuzz/unitedesk/actions/workflows/pages-demo.yml) ![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)
 
@@ -34,7 +34,7 @@ Open **[nokibuzz.github.io/unitedesk](https://nokibuzz.github.io/unitedesk/)**. 
 
 ### 🧭 Connect the work in Workspace
 
-**My Day** shows tickets assigned to the name you enter, reviews waiting for the connected code provider account, and open retrospective actions assigned to that name. Turn on the optional editable checklist for a daily routine. Your name, checklist, and completion state stay in this browser; completed items reset on the next local calendar day. There is no account identity sync yet.
+**My Day** starts with your sign-in name and shows tickets, review assignments, and open retrospective actions that match it in the connected tools. You can adjust the name if those tools display it differently. Turn on the optional editable checklist for a daily routine. Your name, checklist, and completion state stay in this browser for your account; completed items reset on the next local calendar day. Automatic provider identity matching is not available yet.
 
 **Team Pulse** summarizes the active sprint goal and highlights blocked tickets, tickets waiting for testing for at least 24 hours, aging code reviews, and open retrospective actions. Signals use the loaded provider data and are meant to help the team choose what to discuss, not score individuals. Use **Refresh** to fetch the latest state.
 
@@ -51,12 +51,18 @@ git clone https://github.com/nokibuzz/unitedesk.git
 cd unitedesk
 npm ci
 npm run mock:seed
+cp .env.example .env
+```
+
+Before opening the local dashboard, [configure company OIDC sign-in](docs/authentication.md) in the ignored `.env`. The local/server app refuses protected requests until it is configured. The public demo remains available without an account because it contains only synthetic data.
+
+```bash
 npm run dev
 ```
 
 Open the web address printed by the development command. Node.js **22.12+** and npm **10+** are required. The ignored `mock/` folder contains editable Jira, GitLab, and Notion sample records. For a full local Knowledge sample, set `DOCUMENTATION_PROVIDERS=notion` and `NOTION_MODE=mock` in a private `.env` file copied from `.env.example`.
 
-For a production-style local build, run `npm run build` and `npm start`. The server binds to `127.0.0.1` by default while authentication is unfinished. The public demo is built separately with `npm run build:demo` and published by [the Pages workflow](.github/workflows/pages-demo.yml).
+For a production-style local build, set `AUTH_BASE_URL` to the server origin, then run `npm run build` and `npm start`. The server binds to `127.0.0.1` by default. The public demo is built separately with `npm run build:demo` and published by [the Pages workflow](.github/workflows/pages-demo.yml).
 
 ### 🃏 Plan together with Scrum Poker
 
@@ -118,7 +124,7 @@ npm run build:demo
 
 ## 🛡️ Project status and privacy
 
-UniteDesk is an early open source project. It does **not** have user authentication yet. Keep the API on the default loopback address except for short-lived collaboration on a trusted LAN or VPN; do not expose it directly to the internet. Poker and retrospective sessions use browser guest cookies, which are suitable for local team testing but not public multi-tenant hosting. Use short-lived, least-privilege provider tokens and never commit them. The GitHub Pages demo contains only public sample data; its interactive tools are isolated to each browser.
+UniteDesk is an early open source project. The local/server app now requires OIDC sign-in and supports member and admin roles. Keep the API on the default loopback address while testing; a shared installation needs HTTPS, a trusted reverse proxy, and careful selection of provider tokens. Current adapters use shared server credentials, so every workspace member can see the data those credentials expose. Per-user provider permissions and multi-tenant isolation are not implemented yet. Use short-lived, least-privilege provider tokens and never commit them. The GitHub Pages demo contains only public sample data; its interactive tools are isolated to each browser.
 
 PDF reports embed [Noto Sans](https://github.com/google/fonts/tree/main/ofl/notosans), distributed under the [SIL Open Font License](apps/api/assets/OFL.txt).
 

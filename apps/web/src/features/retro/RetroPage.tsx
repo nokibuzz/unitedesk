@@ -1,12 +1,13 @@
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import { addAction, addCard, advance, completeAction, createSession, focusGroup, getSession, joinSession, listActions, listSessions, mergeGroups, removeCard, reportUrl, saveNotes, setFinished, setVote, splitGroup } from './api';
+import { accountStorageKey } from '../../app/api';
 import type { RetroAction, RetroGroup, RetroPhase, RetroSession, RetroSummary } from './types';
 import './retro.css';
 
 const demo = import.meta.env.MODE === 'demo';
 const nameKey = 'unitedesk.retro.name';
-const savedName = () => { try { return localStorage.getItem(nameKey) || ''; } catch { return ''; } };
-const keepName = (value: string) => { try { localStorage.setItem(nameKey, value); } catch { /* Optional browser storage. */ } };
+const savedName = () => { try { return localStorage.getItem(accountStorageKey(nameKey)) || ''; } catch { return ''; } };
+const keepName = (value: string) => { try { localStorage.setItem(accountStorageKey(nameKey), value); } catch { /* Optional browser storage. */ } };
 const errorText = (reason: unknown) => reason instanceof Error ? reason.message : 'Something went wrong';
 const codeFromHash = () => /^#\/tools\/retro\/([A-Z0-9]{8})$/i.exec(location.hash)?.[1].toUpperCase() ?? null;
 const dateText = (value: string) => new Date(value).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' });

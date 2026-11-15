@@ -12,6 +12,7 @@ import { getUsefulLinks, saveUsefulLinks } from './useful-links/service.js';
 import { pokerRouter } from './poker/routes.js';
 import { retroRouter } from './retro/routes.js';
 import { getIncident, getIncidents } from './incidents/service.js';
+import { createAuth } from './auth/routes.js';
 
 const currentDirectory = path.dirname(fileURLToPath(import.meta.url));
 const projectDirectory = path.resolve(currentDirectory, '../../..');
@@ -24,17 +25,21 @@ app.use(express.json({ limit: '128kb' }));
 const port = Number(process.env.PORT ?? 3001);
 const host = process.env.HOST?.trim() || '127.0.0.1';
 
+const auth = createAuth(projectDirectory);
+app.use('/api/auth', auth.router);
+app.get('/api/health', (_request, response) => {
+  response.set('Cache-Control', 'no-store');
+  response.json({ status: 'ok', service: 'unitedesk-api' });
+});
+app.use('/api', auth.requireAuth, auth.requireCsrf);
+app.use('/api/retro/settings', (request, response, next) => request.method === 'PUT' ? auth.requireAdmin(request, response, next) : next());
+app.use('/api/poker/rooms/:code/estimate', (request, response, next) => request.method === 'POST' && request.body?.publishToJira === true ? auth.requireAdmin(request, response, next) : next());
 app.use('/api/poker', pokerRouter(projectDirectory));
 app.use('/api/retro', retroRouter(projectDirectory));
 
 if (!Number.isInteger(port) || port < 1 || port > 65535) {
   throw new Error('PORT must be a number between 1 and 65535');
 }
-
-app.get('/api/health', (_request, response) => {
-  response.set('Cache-Control', 'no-store');
-  response.json({ status: 'ok', service: 'unitedesk-api' });
-});
 
 app.get('/api/sprint/active', async (_request, response) => {
   response.set('Cache-Control', 'no-store');
@@ -106,12 +111,8 @@ app.get('/api/settings/code-review', async (_request, response) => {
   catch (error) { response.status(503).json({ error: error instanceof Error ? error.message : 'Code review settings are unavailable' }); }
 });
 
-app.put('/api/settings/code-review', async (request, response) => {
+app.put('/api/settings/code-review', auth.requireAdmin, async (request, response) => {
   response.set('Cache-Control', 'no-store');
-  if (!['127.0.0.1', '::1', '::ffff:127.0.0.1'].includes(request.socket.remoteAddress ?? '')) {
-    response.status(403).json({ error: 'Code review settings can only be changed locally' });
-    return;
-  }
   try { response.json({ connection: await saveReviewConnection(projectDirectory, request.body?.connection) }); }
   catch (error) { response.status(400).json({ error: error instanceof Error ? error.message : 'Invalid code review settings' }); }
 });
@@ -122,32 +123,20 @@ app.get('/api/useful-links', async (_request, response) => {
   catch (error) { response.status(503).json({ error: error instanceof Error ? error.message : 'Useful links are unavailable' }); }
 });
 
-app.put('/api/useful-links', async (request, response) => {
+app.put('/api/useful-links', auth.requireAdmin, async (request, response) => {
   response.set('Cache-Control', 'no-store');
-  if (!['127.0.0.1', '::1', '::ffff:127.0.0.1'].includes(request.socket.remoteAddress ?? '')) {
-    response.status(403).json({ error: 'Useful links can only be changed locally' });
-    return;
-  }
   try { response.json({ links: await saveUsefulLinks(projectDirectory, request.body?.links) }); }
   catch (error) { response.status(400).json({ error: error instanceof Error ? error.message : 'Invalid useful links' }); }
 });
 
-app.put('/api/settings/team', async (request, response) => {
+app.put('/api/settings/team', auth.requireAdmin, async (request, response) => {
   response.set('Cache-Control', 'no-store');
-  if (!['127.0.0.1', '::1', '::ffff:127.0.0.1'].includes(request.socket.remoteAddress ?? '')) {
-    response.status(403).json({ error: 'Team settings can only be changed locally' });
-    return;
-  }
   try { response.json({ settings: await saveTeamSettings(projectDirectory, request.body?.settings) }); }
   catch (error) { response.status(400).json({ error: error instanceof Error ? error.message : 'Invalid team settings' }); }
 });
 
-app.put(['/api/ticketing/status-mapping', '/api/jira/status-mapping'], async (request, response) => {
+app.put(['/api/ticketing/status-mapping', '/api/jira/status-mapping'], auth.requireAdmin, async (request, response) => {
   response.set('Cache-Control', 'no-store');
-  if (!['127.0.0.1', '::1', '::ffff:127.0.0.1'].includes(request.socket.remoteAddress ?? '')) {
-    response.status(403).json({ error: 'Status mapping can only be confirmed locally' });
-    return;
-  }
   try { response.json(await confirmStatusMapping(projectDirectory, request.body?.statuses)); }
   catch (error) { response.status(400).json({ error: error instanceof Error ? error.message : 'Invalid status mapping' }); }
 });

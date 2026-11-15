@@ -2,7 +2,7 @@
 
 UniteDesk uses provider adapters so the same ticketing, daily, and review views work with different services. Today `TICKETING_PROVIDER` accepts `mock`, `jira`, or `linear`; `CODE_REVIEW_PROVIDER` accepts `mock`, `gitlab`, or `github`. `DOCUMENTATION_PROVIDERS` accepts a comma-separated list of `confluence`, `github`, and `notion`, which appear together in **Knowledge**. The older single-provider `DOCUMENTATION_PROVIDER` works when the new selector is absent. Automatic connection setup is planned. The older `JIRA_MODE` and `GITLAB_MODE` variables still work when the corresponding provider selector is absent.
 
-Use synthetic data in a test workspace. Keep tokens in the local, ignored `.env` file or save a code review token through **Settings → Team → Code review source**. Keep `HOST=127.0.0.1`. The API has no user authentication and must not be exposed to a network. The `.env`, `mock/`, and `data/` paths are ignored by Git. Never paste a token into an issue, screenshot, commit, or browser console. The public [GitHub Pages demo](https://nokibuzz.github.io/unitedesk/) has no server or credentials.
+First [configure company sign-in](authentication.md). Use synthetic data in a test workspace. Keep tokens in the local, ignored `.env` file or have a workspace admin save a code review token through **Settings → Team → Code review source**. Keep `HOST=127.0.0.1` for local testing. The `.env`, `mock/`, and `data/` paths are ignored by Git. Never paste a token into an issue, screenshot, commit, or browser console. The public [GitHub Pages demo](https://nokibuzz.github.io/unitedesk/) has no server or credentials. Provider tokens are currently shared by the workspace: do not connect data that some members should not see.
 
 ## Local start and mock data
 
@@ -14,7 +14,7 @@ npm run build
 npm start
 ```
 
-Open <http://127.0.0.1:3001>. For hot reload, use `npm run dev` and <http://localhost:5173>. Leave both provider selectors set to `mock` to test without external accounts. Restart the API after changing `.env`.
+Open <http://127.0.0.1:3001>. For hot reload, set `AUTH_BASE_URL=http://127.0.0.1:5173`, run `npm run dev`, and open <http://127.0.0.1:5173>. Leave both provider selectors set to `mock` to test adapters without external provider accounts; OIDC sign-in is still required for the local/server app. Restart the API after changing `.env`.
 
 ## Jira Cloud
 

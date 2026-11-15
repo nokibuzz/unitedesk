@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { attentionItems, localDay, relatedReviews, ticketsForPerson } from '../src/features/workspace/logic.js';
+import { attentionItems, localDay, relatedReviews, reviewsForPerson, ticketsForPerson } from '../src/features/workspace/logic.js';
 import type { MergeRequest, ReviewSnapshot } from '../src/features/reviews/types.js';
 import type { Snapshot, Ticket } from '../src/features/sprint/types.js';
 
@@ -22,4 +22,11 @@ test('team attention excludes ordinary work and personal selection uses exact as
   assert.equal(attentionItems(sprint, reviews).length, 3);
   assert.deepEqual(ticketsForPerson(sprint.tickets, 'alex morgan').map((item) => item.key), ['DEMO-1']);
   assert.equal(localDay(new Date(2026, 10, 14)), '2026-11-14');
+});
+
+test('My Day reviews use the signed-in display name rather than a shared provider token owner', () => {
+  const mine = { ...review('For Alex', 'feature/one'), reviewers: [{ username: 'alex', name: 'Alex Morgan' }], waitingForMe: false };
+  const other = { ...review('For Sam', 'feature/two'), reviewers: [{ username: 'sam', name: 'Sam Taylor' }], waitingForMe: true };
+  assert.deepEqual(reviewsForPerson([mine, other], 'Alex Morgan').map((item) => item.title), ['For Alex']);
+  assert.deepEqual(reviewsForPerson([{ ...mine, approvedBy: [{ username: 'alex', name: 'Alex Morgan' }] }], 'Alex Morgan'), []);
 });

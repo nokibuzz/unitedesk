@@ -35,7 +35,7 @@ function MrCard({ item, source }: { item: MergeRequest; source: ReviewSnapshot['
   </article>;
 }
 
-export default function ReviewQueuePage() {
+export default function ReviewQueuePage({ userName }: { userName?: string }) {
   const [snapshot, setSnapshot] = useState<ReviewSnapshot | null>(null);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(true);
@@ -62,6 +62,7 @@ export default function ReviewQueuePage() {
     return () => controller.abort();
   }, [revision]);
   const items = snapshot?.items ?? [];
+  const connectionOwnerDiffers = Boolean(userName && snapshot?.viewer.name.trim().toLocaleLowerCase() !== userName.trim().toLocaleLowerCase());
   const authors = useMemo(() => options(items.map((item) => item.author.username)), [items]);
   const reviewers = useMemo(() => options(items.flatMap((item) => item.reviewers.map((person) => person.username))), [items]);
   const projects = useMemo(() => options(items.map((item) => item.project)), [items]);
@@ -73,8 +74,8 @@ export default function ReviewQueuePage() {
   const visible = filtered.slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE);
   const views: Array<{ id: View; label: string; count: number }> = [
     { id: 'all', label: 'All open', count: items.length },
-    { id: 'mine', label: 'My changes', count: items.filter((item) => item.mine).length },
-    { id: 'review', label: 'For my review', count: items.filter((item) => item.waitingForMe).length },
+    { id: 'mine', label: connectionOwnerDiffers ? 'Connection owner’s changes' : 'My changes', count: items.filter((item) => item.mine).length },
+    { id: 'review', label: connectionOwnerDiffers ? 'For connection owner' : 'For my review', count: items.filter((item) => item.waitingForMe).length },
     { id: 'aging', label: 'Aging', count: items.filter((item) => item.aging).length },
   ];
   const activeFilters = [
@@ -89,7 +90,7 @@ export default function ReviewQueuePage() {
   const hasFilters = Boolean(search) || activeFilters.length > 0;
   function resetFilters() { setSearch(''); setAuthor(''); setReviewer(''); setProject(''); setTarget(''); setPipeline(''); setApproval('all'); setSort('oldest'); setPage(1); }
   return <section className="reviews-page" aria-labelledby="reviews-heading">
-    <div className="sprint-heading-row"><div><div className="eyebrow"><span className="eyebrow-dot" /> Code / {snapshot?.source === 'github' ? 'GitHub' : snapshot?.source === 'gitlab' ? 'GitLab' : 'Reviews'}</div><h1 id="reviews-heading" className="sprint-title">Review Queue<span className="title-period">.</span></h1><p className="sprint-description">Open changes, reviews waiting on you, and the details that move work forward.</p></div><button className="refresh-button" type="button" disabled={loading} onClick={() => setRevision((value) => value + 1)}>{loading ? 'Loading…' : 'Refresh'}</button></div>
+    <div className="sprint-heading-row"><div><div className="eyebrow"><span className="eyebrow-dot" /> Code / {snapshot?.source === 'github' ? 'GitHub' : snapshot?.source === 'gitlab' ? 'GitLab' : 'Reviews'}</div><h1 id="reviews-heading" className="sprint-title">Review Queue<span className="title-period">.</span></h1><p className="sprint-description">Open changes, review assignments, and the details that move work forward.</p>{connectionOwnerDiffers ? <p className="sprint-description">Personal review shortcuts refer to the connected provider account: {snapshot?.viewer.name}.</p> : null}</div><button className="refresh-button" type="button" disabled={loading} onClick={() => setRevision((value) => value + 1)}>{loading ? 'Loading…' : 'Refresh'}</button></div>
     {error ? <div className="sprint-alert" role="alert">{error}</div> : null}
     {snapshot ? <>
       <div className="review-context"><div><span className="context-label">{snapshot.source === 'github' ? 'GitHub owner' : 'GitLab group'}</span><strong>{snapshot.group}</strong></div><div className="context-meta"><span className="source-badge">{snapshot.source === 'mock' ? 'Mock data' : snapshot.source === 'github' ? 'Live GitHub' : 'Live GitLab'}</span><span>Viewing as @{snapshot.viewer.username}</span><span>Updated {new Date(snapshot.fetchedAt).toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' })}</span></div></div>

@@ -6,7 +6,7 @@ import { loadUsefulLinks, usefulLinksUpdated, type UsefulLink } from '../useful-
 interface Draft { label: string; url: string; description: string; aliases: string; iconUrl: string }
 const empty: Draft = { label: '', url: '', description: '', aliases: '', iconUrl: '' };
 
-export default function UsefulLinksSettings() {
+export default function UsefulLinksSettings({ canManage }: { canManage: boolean }) {
   const demo = import.meta.env.MODE === 'demo';
   const [links, setLinks] = useState<UsefulLink[]>([]);
   const [draft, setDraft] = useState<Draft>(empty);
@@ -45,8 +45,8 @@ export default function UsefulLinksSettings() {
     {error ? <div className="sprint-alert" role="alert">{error}</div> : null}
     {notice ? <p className="settings-success" role="status">{notice}</p> : null}
     {loading ? <p className="muted">Loading useful links…</p> : <>
-      {links.length ? <div className="settings-links-list">{links.map((link) => <div className="settings-link-row" key={link.id}><LinkIcon link={link} /><div className="settings-link-info"><strong>{link.label}</strong><span>{link.description || new URL(link.url).host}</span><small>{link.aliases.length ? link.aliases.join(' · ') : new URL(link.url).host}</small></div>{!demo ? <div className="settings-link-actions"><button type="button" disabled={saving} onClick={() => edit(link)}>Edit</button><button type="button" disabled={saving} onClick={() => { if (window.confirm(`Remove “${link.label}” from useful links?`)) void persist(links.filter((item) => item.id !== link.id), 'Link removed.'); }}>Remove</button></div> : null}</div>)}</div> : <p className="settings-links-empty">No links added yet. Add a shortcut below.</p>}
-      {!demo ? <form className="settings-links-form" onSubmit={submit}><h3>{editing ? 'Edit link' : 'Add a link'}</h3><div className="settings-field-grid">
+      {links.length ? <div className="settings-links-list">{links.map((link) => <div className="settings-link-row" key={link.id}><LinkIcon link={link} /><div className="settings-link-info"><strong>{link.label}</strong><span>{link.description || new URL(link.url).host}</span><small>{link.aliases.length ? link.aliases.join(' · ') : new URL(link.url).host}</small></div>{!demo && canManage ? <div className="settings-link-actions"><button type="button" disabled={saving} onClick={() => edit(link)}>Edit</button><button type="button" disabled={saving} onClick={() => { if (window.confirm(`Remove “${link.label}” from useful links?`)) void persist(links.filter((item) => item.id !== link.id), 'Link removed.'); }}>Remove</button></div> : null}</div>)}</div> : <p className="settings-links-empty">No links added yet.</p>}
+      {!demo && canManage ? <form className="settings-links-form" onSubmit={submit}><h3>{editing ? 'Edit link' : 'Add a link'}</h3><div className="settings-field-grid">
         <label className="settings-input"><span>Name</span><input id="useful-link-name" required maxLength={100} value={draft.label} onChange={(event) => setDraft({ ...draft, label: event.target.value })} placeholder="Service dashboard" /></label>
         <label className="settings-input"><span>URL</span><input required type="url" maxLength={2048} value={draft.url} onChange={(event) => setDraft({ ...draft, url: event.target.value })} placeholder="https://example.com" /></label>
         <label className="settings-input settings-full"><span>Description</span><input maxLength={240} value={draft.description} onChange={(event) => setDraft({ ...draft, description: event.target.value })} placeholder="Where this link takes your team" /></label>

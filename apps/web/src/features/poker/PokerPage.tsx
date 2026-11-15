@@ -1,11 +1,12 @@
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import { castVote, clearTicket, clearVote, createRoom, deleteRoom, getRoom, joinRoom, leaveRoom, listRooms, listTickets, nextRound, reveal, selectTicket, setEstimate, setMode, setRevisit } from './api';
 import { POKER_CARDS, type PokerCard, type PokerRoom, type PokerRoomSummary, type PokerTicket } from './types';
+import { accountStorageKey } from '../../app/api';
 import './poker.css';
 
 const nameKey = 'unitedesk.poker.name';
-function savedName(): string { try { return localStorage.getItem(nameKey) || ''; } catch { return ''; } }
-function keepName(name: string) { try { localStorage.setItem(nameKey, name); } catch { /* Browser storage is optional. */ } }
+function savedName(): string { try { return localStorage.getItem(accountStorageKey(nameKey)) || ''; } catch { return ''; } }
+function keepName(name: string) { try { localStorage.setItem(accountStorageKey(nameKey), name); } catch { /* Browser storage is optional. */ } }
 function roomCode(): string | null { const match = /^#\/tools\/poker\/([A-Z0-9]{6})$/i.exec(window.location.hash); return match?.[1].toUpperCase() ?? null; }
 const errorMessage = (reason: unknown) => reason instanceof Error ? reason.message : 'Something went wrong';
 const demo = import.meta.env.MODE === 'demo';
@@ -35,7 +36,7 @@ function Lobby() {
   </section>;
 }
 
-function Room({ code }: { code: string }) {
+function Room({ code, canPublish }: { code: string; canPublish: boolean }) {
   const [displayName, setDisplayName] = useState(savedName);
   const [ready, setReady] = useState(() => Boolean(savedName().trim()));
   const [room, setRoom] = useState<PokerRoom | null>(null);
@@ -98,13 +99,13 @@ function Room({ code }: { code: string }) {
         {!room.revealed ? <form onSubmit={vote}><div className="poker-cards" role="group" aria-label="Story point cards">{POKER_CARDS.map((card) => <button key={card} type="button" aria-pressed={selected === card} className={selected === card ? 'selected' : ''} disabled={busy} onClick={() => setSelected(card)} title={card === '?' ? 'Not sure yet' : `${card} story points`}>{card}</button>)}</div>{room.advanced && selected && selected !== '?' ? <div className="poker-hours"><label className="poker-field"><span>Development hours</span><input type="number" min="0" max="80" step="0.5" value={devHours} onChange={(event) => setDevHours(event.target.value)} placeholder="Optional" /></label><label className="poker-field"><span>QA hours</span><input type="number" min="0" max="80" step="0.5" value={qaHours} onChange={(event) => setQaHours(event.target.value)} placeholder="Optional" /></label></div> : null}<div className="poker-vote-actions"><button className="poker-primary" disabled={busy || !selected} type="submit">{mine?.voted ? 'Update vote' : 'Submit vote'}</button>{mine?.voted ? <button type="button" className="poker-text-button" disabled={busy} onClick={() => void act(() => clearVote(code))}>Clear my vote</button> : null}</div><p className="poker-muted poker-small">Other votes stay hidden until the host reveals the round. You can change yours before then.</p></form> : <><div className="poker-stats"><div><span>Median</span><strong>{room.stats?.median ?? '—'}</strong></div><div><span>Average</span><strong>{room.stats?.average ?? '—'}</strong></div><div><span>Numeric votes</span><strong>{room.stats?.count ?? 0}</strong></div></div>{room.stats?.unanimous ? <p className="poker-consensus">✦ Everyone picked the same card.</p> : null}<div className="poker-distribution">{room.stats?.distribution.map((item) => <div key={item.value}><span>{item.value === '?' ? 'Not sure' : `${item.value} points`}</span><div><i style={{ width: `${item.count / Math.max(voted, 1) * 100}%` }} /></div><strong>{item.count}</strong></div>)}</div>{room.advanced ? <p className="poker-muted">Average time: Dev {room.stats?.devAverage ?? '—'}h · QA {room.stats?.qaAverage ?? '—'}h</p> : null}</>}
         {room.admin ? <div className="poker-host-actions">{!room.revealed ? <button type="button" className="poker-secondary" disabled={busy || voted === 0} onClick={() => void act(() => reveal(code))}>Reveal votes</button> : <button type="button" className="poker-secondary" disabled={busy} onClick={() => void act(() => nextRound(code))}>New round</button>}</div> : null}
       </section>
-      {room.revealed ? <section className="poker-panel"><span className="poker-kicker">Decide together</span><h2>Final estimate</h2>{room.estimate ? <p className="poker-current-estimate">{room.estimate} points {room.published ? '· Published to Jira' : '· Saved in room'}</p> : null}{room.admin ? <><label className="poker-field"><span>Choose a voted score or the median</span><select value={estimate} onChange={(event) => setEstimateValue(event.target.value)}><option value="">Select estimate</option>{candidates.map((value) => <option key={value} value={value}>{value} points{value === room.stats?.median ? ' · median' : ''}</option>)}</select></label><div className="poker-final-actions"><button type="button" className="poker-primary" disabled={busy || !room.ticket || !estimate} onClick={() => void save(false)}>Save in room</button>{room.ticket?.source === 'jira' ? <button type="button" className="poker-secondary" disabled={busy || !estimate} onClick={() => void save(true)}>Publish to Jira ↗</button> : null}</div><button type="button" className="poker-text-button" disabled={busy} onClick={() => void act(() => setRevisit(code, !room.revisit))}>{room.revisit ? 'Clear needs-discussion flag' : 'Mark for another discussion'}</button></> : <p className="poker-muted">The host will confirm the final estimate.</p>}</section> : null}
+      {room.revealed ? <section className="poker-panel"><span className="poker-kicker">Decide together</span><h2>Final estimate</h2>{room.estimate ? <p className="poker-current-estimate">{room.estimate} points {room.published ? '· Published to Jira' : '· Saved in room'}</p> : null}{room.admin ? <><label className="poker-field"><span>Choose a voted score or the median</span><select value={estimate} onChange={(event) => setEstimateValue(event.target.value)}><option value="">Select estimate</option>{candidates.map((value) => <option key={value} value={value}>{value} points{value === room.stats?.median ? ' · median' : ''}</option>)}</select></label><div className="poker-final-actions"><button type="button" className="poker-primary" disabled={busy || !room.ticket || !estimate} onClick={() => void save(false)}>Save in room</button>{room.ticket?.source === 'jira' ? <button type="button" className="poker-secondary" disabled={busy || !estimate || !canPublish} title={canPublish ? undefined : 'Workspace admin access is required'} onClick={() => void save(true)}>Publish to Jira ↗</button> : null}</div><button type="button" className="poker-text-button" disabled={busy} onClick={() => void act(() => setRevisit(code, !room.revisit))}>{room.revisit ? 'Clear needs-discussion flag' : 'Mark for another discussion'}</button></> : <p className="poker-muted">The host will confirm the final estimate.</p>}</section> : null}
       </div></div>
   </section>;
 }
 
-export default function PokerPage() {
+export default function PokerPage({ canPublish = true }: { canPublish?: boolean }) {
   const [code, setCode] = useState(roomCode);
   useEffect(() => { const update = () => setCode(roomCode()); window.addEventListener('hashchange', update); return () => window.removeEventListener('hashchange', update); }, []);
-  return code ? <Room key={code} code={code} /> : <Lobby />;
+  return code ? <Room key={code} code={code} canPublish={canPublish} /> : <Lobby />;
 }

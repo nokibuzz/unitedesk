@@ -54,3 +54,4 @@
 .settings-optional { color: var(--text-muted); font-weight: 400; }
 @media (max-width: 650px) { .settings-link-row { flex-wrap: wrap; } .settings-link-actions { width: 100%; justify-content: flex-end; } }
 @media (max-width: 650px) { .settings-card { padding: 19px; } .settings-field-grid { grid-template-columns: 1fr; } .settings-input.settings-full { grid-column: auto; } .settings-mapping-list label { align-items: stretch; flex-direction: column; } .settings-mapping-list select { width: 100%; } }
+.settings-permission-fieldset { border: 0; padding: 0; margin: 0; min-width: 0; }

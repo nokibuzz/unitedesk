@@ -26,3 +26,10 @@ export function ticketsForPerson(tickets: Ticket[], name: string): Ticket[] {
   const selected = name.trim().toLocaleLowerCase();
   return selected ? tickets.filter((ticket) => ticket.assignee?.trim().toLocaleLowerCase() === selected && ticket.statusRole !== 'done') : [];
 }
+
+export function reviewsForPerson(items: MergeRequest[], name: string): MergeRequest[] {
+  const selected = name.trim().toLocaleLowerCase();
+  return selected ? items.filter((item) => item.reviewers.some((person) => person.name.trim().toLocaleLowerCase() === selected)
+    && item.author.name.trim().toLocaleLowerCase() !== selected && !item.draft
+    && !item.approvedBy.some((person) => person.name.trim().toLocaleLowerCase() === selected)) : [];
+}

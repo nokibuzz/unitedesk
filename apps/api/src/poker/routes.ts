@@ -1,10 +1,11 @@
-import { randomUUID } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
 import { Router, type Request, type Response } from 'express';
 import { PokerError, pokerStore } from './rooms.js';
 import { pokerTicket, pokerTickets, publishJiraPoints } from './tickets.js';
 
 const COOKIE = 'unitedesk_poker_guest';
 function guestId(request: Request): string | null {
+  if (request.unitedeskSession) return createHash('sha256').update(request.unitedeskSession.user.id).digest('hex');
   const match = request.headers.cookie?.split(';').map((part) => part.trim()).find((part) => part.startsWith(`${COOKIE}=`));
   const value = match?.slice(COOKIE.length + 1) ?? '';
   return /^[a-f0-9-]{36}$/.test(value) ? value : null;
